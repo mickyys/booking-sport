@@ -366,6 +366,7 @@ type CourtScheduleResponse struct {
 	ID       primitive.ObjectID      `json:"id"`
 	Name     string                  `json:"name"`
 	Category domain.SpaceCategory    `json:"category,omitempty"`
+	ImageURL string                  `json:"image_url,omitempty"`
 	Schedule []EnrichedCourtSchedule `json:"schedule"`
 }
 
@@ -707,6 +708,7 @@ func (uc *SportCenterUseCase) GetSportCenterSchedules(ctx context.Context, cente
 		result = append(result, CourtScheduleResponse{
 			ID:       court.ID,
 			Name:     court.Name,
+			ImageURL: court.ImageURL,
 			Schedule: schedules,
 		})
 	}
@@ -1075,6 +1077,7 @@ func (uc *SportCenterUseCase) schedulesWithDetailsForDate(ctx context.Context, c
 			ID:       court.ID,
 			Name:     court.Name,
 			Category: court.Category,
+			ImageURL: court.ImageURL,
 			Schedule: schedules,
 		})
 	}
