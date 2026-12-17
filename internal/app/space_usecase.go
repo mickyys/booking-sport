@@ -40,16 +40,6 @@ func (uc *SpaceUseCase) ListByUser(ctx context.Context, userID string) ([]domain
 	return uc.repo.FindByCenterID(ctx, centers[0].ID)
 }
 
-// ListCourtsBySlug devuelve las canchas del centro identificado por slug,
-// para la página pública del centro.
-func (uc *SpaceUseCase) ListCourtsBySlug(ctx context.Context, slug string) ([]domain.Space, error) {
-	center, err := uc.sportCenterRepo.FindBySlug(ctx, slug)
-	if err != nil {
-		return nil, err
-	}
-	return uc.repo.FindByCenterAndCategory(ctx, center.ID, domain.SpaceCategoryCancha)
-}
-
 func (uc *SpaceUseCase) ListFacilitiesByUser(ctx context.Context, userID string) ([]domain.Space, error) {
 	if scoped, ok := domain.ViewAsCenterID(ctx); ok {
 		return uc.repo.FindByCenterAndCategory(ctx, scoped, domain.SpaceCategoryQuincho)

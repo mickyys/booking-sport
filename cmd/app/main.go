@@ -397,7 +397,6 @@ func main() {
 	// Facilities (quinchos, sedes, piscinas)
 	r.GET("/api/sport-centers/:id/facilities", facilityHandler.GetByCenterID)
 	r.GET("/api/sport-centers/slug/:slug/facilities", facilityHandler.GetBySlug)
-	r.GET("/api/sport-centers/slug/:slug/spaces", spaceHandler.GetPublicCourtsBySlug)
 	r.POST("/api/facilities/inquiries", facilityHandler.CreateInquiry)
 	// Reservas por día de sedes y piscinas
 	r.POST("/api/facility-bookings", facilityBookingHandler.Create)

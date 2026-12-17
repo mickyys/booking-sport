@@ -1726,19 +1726,6 @@ func NewSpaceHandler(useCase *app.SpaceUseCase) *SpaceHandler {
 	return &SpaceHandler{useCase: useCase}
 }
 
-// GetPublicCourtsBySlug lista las canchas de un centro para la página pública.
-func (h *SpaceHandler) GetPublicCourtsBySlug(c *gin.Context) {
-	spaces, err := h.useCase.ListCourtsBySlug(c.Request.Context(), c.Param("slug"))
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "sport center not found"})
-		return
-	}
-	if spaces == nil {
-		spaces = []domain.Space{}
-	}
-	c.JSON(http.StatusOK, gin.H{"spaces": spaces})
-}
-
 // GetAdminSpaces lista los espacios (canchas, quinchos, sedes y piscinas) del
 // centro del admin autenticado.
 func (h *SpaceHandler) GetAdminSpaces(c *gin.Context) {
