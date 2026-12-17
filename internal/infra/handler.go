@@ -19,6 +19,7 @@ import (
 	"github.com/hamp/booking-sport/internal/app"
 	"github.com/hamp/booking-sport/internal/domain"
 	"github.com/hamp/booking-sport/internal/infra/auth0mgmt"
+	"github.com/hamp/booking-sport/internal/infra/middleware"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
@@ -697,6 +698,18 @@ func (h *SportCenterHandler) GetMySportCenter(c *gin.Context) {
 		return
 	}
 	userIDStr := userID.(string)
+
+	// En la vista "ver como centro" del superadmin resolvemos explícitamente
+	// el centro seleccionado, aunque el usuario impersonado administre más de
+	// uno.
+	if viewCenterID := c.GetString(middleware.ViewAsCenterContextKey); viewCenterID != "" {
+		if id, err := primitive.ObjectIDFromHex(viewCenterID); err == nil {
+			if center, err := h.useCase.FindByID(c.Request.Context(), id); err == nil && center != nil {
+				c.JSON(http.StatusOK, gin.H{"center": center})
+				return
+			}
+		}
+	}
 
 	centers, err := h.useCase.FindByUserID(c.Request.Context(), userIDStr)
 	if err != nil {
@@ -1749,7 +1762,13 @@ func (h *SpaceHandler) Create(c *gin.Context) {
 		return
 	}
 
-	centerID, err := primitive.ObjectIDFromHex(body.SportCenterID)
+	rawCenterID := body.SportCenterID
+	// En la vista "ver como centro" del superadmin, el centro se fija desde el
+	// header X-View-Center-Id y no desde el cuerpo de la petición.
+	if viewCenterID := c.GetString(middleware.ViewAsCenterContextKey); viewCenterID != "" {
+		rawCenterID = viewCenterID
+	}
+	centerID, err := primitive.ObjectIDFromHex(rawCenterID)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid sport_center_id format"})
 		return
@@ -1764,9 +1783,15 @@ func (h *SpaceHandler) Create(c *gin.Context) {
 	space.SportCenterID = centerID
 
 	if err := h.useCase.Create(c.Request.Context(), &space, userID.(string)); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		status := http.StatusBadRequest
+		var appErr *domain.AppError
+		if errors.As(err, &appErr) {
+			status = appErr.StatusCode
+		}
+		c.JSON(status, gin.H{"error": err.Error()})
 		return
 	}
+	c.Set("view_as_entity_id", space.ID.Hex())
 	c.JSON(http.StatusOK, gin.H{"space": space})
 }
 
@@ -1820,7 +1845,12 @@ func (h *SpaceHandler) Delete(c *gin.Context) {
 	}
 
 	if err := h.useCase.Delete(c.Request.Context(), id, userID.(string)); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		status := http.StatusInternalServerError
+		var appErr *domain.AppError
+		if errors.As(err, &appErr) {
+			status = appErr.StatusCode
+		}
+		c.JSON(status, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Space deleted successfully"})

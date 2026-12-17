@@ -447,11 +447,12 @@ func main() {
 	// Rutas Protegidas
 	api := r.Group("/api")
 	api.Use(authMiddleware)
-	// Superadmin: consulta de solo lectura del panel de un centro (X-View-Center-Id).
-	api.Use(middleware.SuperAdminViewAs(auth0Mgmt, sportCenterRepo, func(ctx context.Context, actorID, actorEmail, centerID, ip string) {
+	// Superadmin: consulta del panel de un centro y gestión de sus espacios
+	// (X-View-Center-Id).
+	api.Use(middleware.SuperAdminViewAs(auth0Mgmt, sportCenterRepo, func(ctx context.Context, actorID, actorEmail, centerID, action, entityType, entityID, ip string) {
 		_ = superAdminRepo.WriteAudit(ctx, &mongo.AuditLog{
-			ActorID: actorID, ActorEmail: actorEmail, Action: "center.view_as",
-			EntityType: "sport_center", EntityID: centerID, IP: ip,
+			ActorID: actorID, ActorEmail: actorEmail, Action: action,
+			EntityType: entityType, EntityID: entityID, IP: ip,
 		})
 	}))
 	{

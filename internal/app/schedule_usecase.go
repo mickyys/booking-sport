@@ -95,6 +95,9 @@ func (uc *ScheduleUseCase) authorizeSpace(ctx context.Context, spaceID primitive
 	if err != nil {
 		return nil, nil, fmt.Errorf("sport center not found: %w", err)
 	}
+	if err := ensureSpaceWithinViewedCenter(ctx, center.ID); err != nil {
+		return nil, nil, err
+	}
 	if !centerOwnsUser(center, userID) {
 		return nil, nil, fmt.Errorf("user is not authorized for this sport center")
 	}

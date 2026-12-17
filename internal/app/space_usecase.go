@@ -30,6 +30,9 @@ func NewSpaceUseCase(repo SpaceRepository, sportCenterRepo SportCenterRepository
 }
 
 func (uc *SpaceUseCase) ListByUser(ctx context.Context, userID string) ([]domain.Space, error) {
+	if scoped, ok := domain.ViewAsCenterID(ctx); ok {
+		return uc.repo.FindByCenterID(ctx, scoped)
+	}
 	centers, err := uc.sportCenterRepo.FindByUserID(ctx, userID)
 	if err != nil || len(centers) == 0 {
 		return []domain.Space{}, nil
@@ -38,6 +41,9 @@ func (uc *SpaceUseCase) ListByUser(ctx context.Context, userID string) ([]domain
 }
 
 func (uc *SpaceUseCase) ListFacilitiesByUser(ctx context.Context, userID string) ([]domain.Space, error) {
+	if scoped, ok := domain.ViewAsCenterID(ctx); ok {
+		return uc.repo.FindByCenterAndCategory(ctx, scoped, domain.SpaceCategoryQuincho)
+	}
 	centers, err := uc.sportCenterRepo.FindByUserID(ctx, userID)
 	if err != nil || len(centers) == 0 {
 		return []domain.Space{}, nil
@@ -59,6 +65,9 @@ func (uc *SpaceUseCase) Create(ctx context.Context, space *domain.Space, userID 
 
 	center, err := uc.sportCenterRepo.FindByID(ctx, space.SportCenterID)
 	if err != nil {
+		return err
+	}
+	if err := ensureSpaceWithinViewedCenter(ctx, center.ID); err != nil {
 		return err
 	}
 	if !centerOwnsUser(center, userID) {
@@ -83,6 +92,9 @@ func (uc *SpaceUseCase) Update(ctx context.Context, id primitive.ObjectID, updat
 
 	center, err := uc.sportCenterRepo.FindByID(ctx, existing.SportCenterID)
 	if err != nil {
+		return err
+	}
+	if err := ensureSpaceWithinViewedCenter(ctx, center.ID); err != nil {
 		return err
 	}
 	if !centerOwnsUser(center, userID) {
@@ -157,11 +169,24 @@ func (uc *SpaceUseCase) Delete(ctx context.Context, id primitive.ObjectID, userI
 	if err != nil {
 		return err
 	}
+	if err := ensureSpaceWithinViewedCenter(ctx, center.ID); err != nil {
+		return err
+	}
 	if !centerOwnsUser(center, userID) {
 		return fmt.Errorf("user is not authorized to delete space for this sport center")
 	}
 
 	return uc.repo.Delete(ctx, id)
+}
+
+// ensureSpaceWithinViewedCenter impide que una petición "ver como centro" del
+// superadmin opere sobre espacios de otro centro, incluso si el usuario
+// impersonado administrara más de un centro.
+func ensureSpaceWithinViewedCenter(ctx context.Context, centerID primitive.ObjectID) error {
+	if scoped, ok := domain.ViewAsCenterID(ctx); ok && scoped != centerID {
+		return &domain.AppError{Message: "el espacio no pertenece al centro seleccionado", StatusCode: 403}
+	}
+	return nil
 }
 
 func centerOwnsUser(center *domain.SportCenter, userID string) bool {
